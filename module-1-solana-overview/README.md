@@ -149,7 +149,7 @@ Programs are a special type of account with the executable flag set to `true`. T
 
 A program can own non-executable accounts. For example, a program that tracks user points would create accounts to store that data, and those accounts would be owned by the program. A program must be the owner of an account in order to modify its state; otherwise, it can only read data.
 
-Programs are managed by the BPF Loader. The Upgradeable BPF Loader (loader-v3) is the standard loader for deployments and allows programs to be updated after deployment. Once SIMD-0500 activates (expected with Agave 4.4; **pending**), new deployments and upgrades must target the sBPFv3 bytecode format; existing programs keep running unchanged.
+Programs are managed by the BPF Loader. The Upgradeable BPF Loader (loader-v3) is the standard loader for deployments and allows programs to be updated after deployment.
 
 **Native Programs** (such as the System Program and SPL Token Program) are provided by Solana. (Since May 2026 the SPL Token program runs **p-token**, a much cheaper drop-in reimplementation at the same address - see Module 3.) **User Programs** are written and deployed by developers.
 
