@@ -314,7 +314,7 @@ An audit exercise: find the planted vulnerabilities in a deliberately broken Anc
 - [Neodyme — Common Pitfalls in Solana Development](https://workshop.neodyme.io/) — The canonical hands-on security workshop.
 - [Sec3 — How to Audit Solana Smart Contracts](https://www.sec3.dev/blog/how-to-audit-solana-smart-contracts) — Audit-grade checklist reference.
 - [Coral — Sealevel Attacks](https://github.com/coral-xyz/sealevel-attacks) — Minimal reproductions of each vulnerability class, with insecure/secure pairs.
-- [Anchor Documentation](https://www.anchor-lang.com/docs) — Constraint reference and security guidance (the old Anchor Book is outdated).
+- [Anchor Documentation](https://www.anchor-lang.com/docs) — Constraint reference and security guidance.
 - [Trident](https://ackee.xyz/trident) — Fuzzing framework for Anchor programs.
 - [LiteSVM](https://github.com/LiteSVM/litesvm), [Mollusk](https://github.com/anza-xyz/mollusk), [Surfpool](https://github.com/txtx/surfpool) — Testing tools for adversarial tests: in-process SVM, instruction-level harness, and local RPC with mainnet fork.
 - [Squads](https://squads.so/) — Multisig and policy controls for program upgrade and admin authorities.
