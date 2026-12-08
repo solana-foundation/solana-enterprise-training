@@ -137,13 +137,13 @@ solana rent 165     # a token account
 solana rent 0       # bare account (no data, just the 128-byte overhead)
 ```
 
-Illustrative output for `solana rent 165` (historical value):
+Illustrative output for `solana rent 165`:
 
 ```
 Rent-exempt minimum: 0.00203928 SOL
 ```
 
-Historically, the rent-exempt minimum was `lamports_per_byte_year × (128 + data_len) × 2 years`, with `lamports_per_byte_year = 3480` (that is, 6,960 lamports per byte). Worked example at that historical rate:
+The rent-exempt minimum is `lamports_per_byte_year × (128 + data_len) × 2 years`, with `lamports_per_byte_year = 3480`:
 
 ```
 165 bytes →  3480 × (128 + 165) × 2 = 2,039,280 lamports = 0.00203928 SOL
@@ -151,8 +151,6 @@ Historically, the rent-exempt minimum was `lamports_per_byte_year × (128 + data
 ```
 
 The "2 years" is **just this multiplier in a one-time calculation** not a recurring charge. The SOL becomes part of the account's balance and is **returned in full when the account is closed.**
-
-Rent is not a fixed value and can change over time, so query the current value (`solana rent <bytes>`, `getMinimumBalanceForRentExemption`, or `Rent::get()?.minimum_balance(len)` on-chain) instead of hardcoding it.
 
 ### Optional: Claim Rent back (devnet)
 
