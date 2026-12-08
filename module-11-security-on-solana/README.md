@@ -7,7 +7,7 @@
 - Apply the Solana program security checklist: ownership, signers, account substitution, type confusion, arithmetic, CPI safety, account closing, and PDA canonicalization
 - Explain which vulnerability classes Anchor eliminates by construction, and which ones survive Anchor
 - Identify token-layer risks: authority configuration, delegates, and Token-2022 extension interactions
-- Draw lessons from real Solana exploits (Wormhole, Cashio, Mango Markets, Slope, Drift) and map each to a checklist item or operational control
+- Draw lessons from real Solana exploits (Wormhole, Cashio, Mango Markets, Slope) and map each to a checklist item
 - Design an operational security posture: upgrade authority lifecycle, key management, monitoring, and incident response levers
 - Run a security development lifecycle: threat modeling, testing layers, external audits, bug bounties, and post-launch monitoring
 
