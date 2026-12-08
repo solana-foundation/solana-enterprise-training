@@ -151,7 +151,7 @@ A program can own non-executable accounts. For example, a program that tracks us
 
 Programs are managed by the BPF Loader. The Upgradeable BPF Loader (loader-v3) is the standard loader for deployments and allows programs to be updated after deployment.
 
-**Native Programs** (such as the System Program and SPL Token Program) are provided by Solana. (Since May 2026 the SPL Token program runs **p-token**, a much cheaper drop-in reimplementation at the same address - see Module 3.) **User Programs** are written and deployed by developers.
+**Native Programs** (such as the System Program and SPL Token Program) are provided by Solana.
 
 ### Program and Account Ownership
 
