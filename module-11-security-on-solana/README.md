@@ -290,7 +290,7 @@ A program can be memory-safe, checklist-clean, and still lose everything to econ
 **Before the audit:**
 
 1. **Threat model early.** For each instruction: who may call it, what accounts does it trust, what is the worst state it can write? The Section 3 checklist is the template.
-2. **Test in layers** (Module 2 tooling): unit tests on pure logic; LiteSVM (in-process) and Mollusk (instruction-level) tests that *attempt each checklist attack* — wrong signer, substituted account, duplicate accounts, non-canonical bump; a small end-to-end `anchor test` suite, which in Anchor 1.x runs against Surfpool (a local RPC that can fork mainnet state, useful for testing integrations against real accounts).
+2. **Test in layers** (Module 2 tooling): unit tests on pure logic; LiteSVM / Mollusk tests that *attempt each checklist attack* — wrong signer, substituted account, duplicate accounts, non-canonical bump; a small end-to-end `anchor test` suite.
 3. **Fuzz the deserialization and arithmetic boundaries** (Trident is the Anchor-aware fuzzing framework).
 4. **Static review:** every `UncheckedAccount`'s `/// CHECK:` comment, every `unwrap`, every `as` cast, `overflow-checks = true` present.
 
