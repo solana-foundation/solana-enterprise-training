@@ -51,11 +51,16 @@ because that's the first thing the console demonstrates.
 
 | Screen | Teaches | Rejections to trigger |
 |---|---|---|
-| Dashboard | State lives in accounts: Config, Role PDAs, mint extensions, token accounts | - |
+| Dashboard | State lives in accounts: Config, Role PDAs, mint extensions, token accounts. The supply card links each extension to its docs page | - |
 | Onboarding | Allowlist, create the frozen account, permissionless thaw, rate-limit account, mint | `AccountFrozen`, gate rejection |
 | Timelock | Maker/checker with action binding, plus fast-forwarding the clock | `TimelockNotReady`, `TimelockActionMismatch`, missing RESPONDER role |
 | Transfers | The hook runs as a CPI on every transfer and enforces the window cap | `RateLimitExceeded` |
 | Controls | Pause, sideline a holder through Token ACL, permissioned burn, rate-limit settings | `MintPaused`, gate rejection after removal, plain `BurnChecked` |
+
+The Dashboard's "Every rule, tested by breaking it." card lists these
+rejections, each tagged with the step (screen) that tests it, and ticks one
+off when the programs refuse the attempt. It tracks the current page load, not
+the chain, so a reload clears it.
 
 Every action button signs as the persona that the step needs, and switches the
 top bar to that persona. When a different persona is active, a second

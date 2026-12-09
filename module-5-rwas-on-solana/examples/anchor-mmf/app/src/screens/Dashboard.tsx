@@ -2,7 +2,7 @@ import { GATE_ID, HOLDER_KEYS, HOLDER_LABEL, HOOK_ID, MMF_ADMIN_ID, TOKEN_2022_I
 import { fmtAmount, fmtWindow } from "../lib/format";
 import { label, pdas, short } from "../lib/names";
 import { usedThisWindow } from "../lib/state";
-import { AccountPill, ListPill, PersonaDot, Pill, ScreenHead } from "../components/ui";
+import { AccountPill, Bars, ExtensionLinks, ListPill, PersonaDot, Pill, ScreenHead, StepTag, trimAmount } from "../components/ui";
 import { useChainNow, useStore } from "../store";
 
 const PROGRAMS = [
@@ -13,12 +13,66 @@ const PROGRAMS = [
   { id: TOKEN_2022_ID, name: "Token-2022", role: "the token program itself", ext: false },
 ];
 
+// One rule per rejection the console lets you trigger, with the screen it is
+// tested on. `only` limits a match to that screen, for errors that other
+// screens raise for a different reason.
+const RULES: Array<{ screen: string; rule: string; expected: string; only?: boolean }> = [
+  { screen: "onboarding", rule: "No shares for a wallet that was never onboarded", expected: "AccountFrozen", only: true },
+  { screen: "onboarding", rule: "Only allowlisted wallets can thaw their account", expected: "GateRejected" },
+  { screen: "timelock", rule: "Compliance actions wait out their delay", expected: "TimelockNotReady" },
+  { screen: "timelock", rule: "A proposal runs only as the checker approved it", expected: "TimelockActionMismatch" },
+  { screen: "transfers", rule: "No holder sends more than the cap per window", expected: "RateLimitExceeded" },
+  { screen: "controls", rule: "Nothing moves while the fund is paused", expected: "MintPaused" },
+  { screen: "controls", rule: "Shares are burned only through mmf_admin", expected: "InvalidInstruction", only: true },
+];
+
+function Rules() {
+  const { txs } = useStore();
+  const held = RULES.map((r) => ({
+    ...r,
+    hit: txs.some((t) => !t.ok && !!t.error?.name.startsWith(r.expected) && (!r.only || t.screen === r.screen)),
+  }));
+  return (
+    <div className="card">
+      <div className="rules-head">
+        <div className="card-head">
+          <h3>Every rule, tested by breaking it.</h3>
+          <p>
+            Each screen lets you attempt what its rule forbids. A rule is ticked here once the programs have refused the
+            attempt since this page loaded.
+          </p>
+        </div>
+        <div className="rules-count">
+          <span className="num">
+            {held.filter((r) => r.hit).length}/{held.length}
+          </span>
+          <span className="small muted">rules held</span>
+        </div>
+      </div>
+      <ul className="rules">
+        {held.map((r) => (
+          <li key={r.expected}>
+            <span className="rule">
+              <StepTag screen={r.screen} />
+              <span className={r.hit ? undefined : "muted"}>{r.rule}</span>
+            </span>
+            <span className={r.hit ? "verdict hit" : "verdict"}>{r.hit ? `Refused · ${r.expected}` : r.expected}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function Dashboard() {
   const { fund, env } = useStore();
   const now = useChainNow();
   if (!fund) return null;
   const onboarded = HOLDER_KEYS.filter((k) => fund.holders[k].ataExists && !fund.holders[k].frozen).length;
   const rc = fund.rateConfig;
+  const supply = fund.mint?.supply ?? 0n;
+  const paused = !!fund.mint?.paused;
+  const held = (k: "holderA" | "holderB" | "admin") => fund.holders[k].amount;
 
   return (
     <div className="screen">
@@ -27,11 +81,42 @@ export function Dashboard() {
         account. Nothing lives in a server.
       </ScreenHead>
 
-      <div className="tiles">
-        <div className="tile">
-          <span className="k">Supply</span>
-          <span className="v">{fmtAmount(fund.mint?.supply ?? 0n)}</span>
+      <section className="ticket" aria-label="Fund shares">
+        <div className="ticket-head">
+          <h3>
+            Shares <span>/ Supply</span>
+          </h3>
+          <span className="ticket-status">
+            <span className={`sdot ${paused ? "paused" : supply > 0n ? "live" : ""}`} aria-hidden="true" />
+            {paused ? "Paused" : supply > 0n ? "Live" : "No shares yet"}
+          </span>
         </div>
+        <div className="ticket-body">
+          <div className="ticket-num">
+            <span className="big">{trimAmount(fmtAmount(supply))}</span>
+            <span className="unit">MMF</span>
+          </div>
+          <div>
+            <Bars
+              label="How the supply is held"
+              total={supply}
+              parts={[
+                { value: held("holderA"), tone: "a" },
+                { value: held("holderB"), tone: "b" },
+                { value: held("admin"), tone: "t" },
+              ]}
+            />
+            <div className="ticket-legend">
+              <span>A {trimAmount(fmtAmount(held("holderA")))}</span>
+              <span>B {trimAmount(fmtAmount(held("holderB")))}</span>
+              <span>Treasury {trimAmount(fmtAmount(held("admin")))}</span>
+            </div>
+          </div>
+        </div>
+        <ExtensionLinks />
+      </section>
+
+      <div className="tiles">
         <div className="tile">
           <span className="k">Mint state</span>
           <span className="v">{fund.mint?.paused ? <Pill tone="bad">paused</Pill> : <Pill tone="ok">live</Pill>}</span>
@@ -90,6 +175,8 @@ export function Dashboard() {
           </table>
         </div>
       </div>
+
+      <Rules />
 
       <div className="grid2">
         <div className="card">

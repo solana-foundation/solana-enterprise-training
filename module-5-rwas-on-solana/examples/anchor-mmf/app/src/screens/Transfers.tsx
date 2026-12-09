@@ -3,10 +3,8 @@ import { HOLDER_LABEL, HolderKey } from "../lib/constants";
 import { fmtAmount, fmtDuration, fmtWindow, parseAmount } from "../lib/format";
 import * as ix from "../lib/instructions";
 import { usedThisWindow } from "../lib/state";
-import { Action, AmountField, HolderPicker, HolderSelect, LastResult, ScreenHead } from "../components/ui";
+import { Action, AmountField, Bars, HolderPicker, HolderSelect, LastResult, ScreenHead, trimAmount } from "../components/ui";
 import { useChainNow, useStore } from "../store";
-
-const pct = (part: bigint, whole: bigint) => (whole === 0n ? 0 : Math.min(100, Number((part * 10000n) / whole) / 100));
 
 export function Transfers() {
   const { fund, env, key } = useStore();
@@ -36,35 +34,55 @@ export function Transfers() {
       </ScreenHead>
       <LastResult />
 
+      <section className="ticket" aria-label="Transfer cap">
+        <div className="ticket-head">
+          <h3>
+            Transfer cap <span>/ {HOLDER_LABEL[from]}</span>
+          </h3>
+          <span className="ticket-status">
+            {!sender.rateLimit
+              ? "No rate-limit account yet: run that onboarding step"
+              : resetIn !== null && resetIn > 0
+                ? `Window resets in ${fmtDuration(resetIn)}`
+                : "No transfers in this window"}
+          </span>
+        </div>
+        <div className="ticket-body">
+          <div className="ticket-num">
+            <span className="big">{trimAmount(fmtAmount(used))}</span>
+            <span className="unit">/ {trimAmount(fmtAmount(cap))} MMF</span>
+          </div>
+          <div>
+            <Bars
+              label={`${fmtAmount(used)} of ${fmtAmount(cap)} MMF sent this window, this transfer adds ${fmtAmount(parsed)}`}
+              total={scale}
+              slots={20}
+              parts={[
+                { value: used, tone: "a" },
+                { value: fits, tone: "b" },
+                { value: over, tone: "over" },
+              ]}
+            />
+            <div className="ticket-legend">
+              <span>Sent this window</span>
+              <span>{rc ? `${fmtWindow(rc.window)} window` : "-"}</span>
+            </div>
+          </div>
+        </div>
+        <div className="ticket-foot">
+          <span>
+            {over > 0n
+              ? `This transfer goes ${trimAmount(fmtAmount(over))} MMF over the cap: the hook will reject it.`
+              : "Blue: already sent. Green: this transfer. Red would mean over the cap."}
+          </span>
+          <span className="end mono">mmf_transfer_hook</span>
+        </div>
+      </section>
+
       <div className="card">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <HolderPicker label="Sender" value={from} onChange={setFrom} />
           <span className="small mono">balance {fmtAmount(sender.amount)} MMF</span>
-        </div>
-
-        <div className="stack">
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <span>
-              Sent this window: <b className="mono">{fmtAmount(used)}</b> of <span className="mono">{fmtAmount(cap)}</span> MMF
-            </span>
-            <span className="small muted">
-              {!sender.rateLimit
-                ? "no rate-limit account yet: run that onboarding step"
-                : resetIn !== null && resetIn > 0
-                  ? `window resets in ${fmtDuration(resetIn)}`
-                  : `window: ${rc ? fmtWindow(rc.window) : "-"}`}
-            </span>
-          </div>
-          <div className="meter" role="img" aria-label={`${fmtAmount(used)} of ${fmtAmount(cap)} used, this transfer adds ${fmtAmount(parsed)}`}>
-            <span className="used" style={{ width: `${pct(used, scale)}%` }} />
-            <span className="try" style={{ width: `${pct(fits, scale)}%` }} />
-            <span className="over" style={{ width: `${pct(over, scale)}%` }} />
-          </div>
-          <span className="small muted">
-            {over > 0n
-              ? `This transfer goes ${fmtAmount(over)} MMF over the cap: the hook will reject it.`
-              : "Violet: already sent. Green: this transfer. Striped red would mean over the cap."}
-          </span>
         </div>
 
         <div className="row" style={{ alignItems: "end" }}>

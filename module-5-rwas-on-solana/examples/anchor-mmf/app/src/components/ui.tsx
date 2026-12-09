@@ -174,3 +174,73 @@ export function ScreenHead({ title, children }: { title: string; children: React
     </div>
   );
 }
+
+/** "1,234.5000" to "1,234.5": a display amount without trailing zeros. */
+export const trimAmount = (s: string) => s.replace(/\.?0+$/, "");
+
+/**
+ * The segmented bar of the light "ticket" cards. Each part fills a share of
+ * the slots in its tone; the rest stay empty.
+ */
+export function Bars({
+  parts,
+  total,
+  slots = 24,
+  label,
+}: {
+  parts: Array<{ value: bigint; tone: string }>;
+  total: bigint;
+  slots?: number;
+  label: string;
+}) {
+  const tones: string[] = [];
+  for (const p of parts) {
+    if (total <= 0n || p.value <= 0n) continue;
+    // Anything above zero shows at least one slot.
+    const n = Math.max(1, Math.round((Number(p.value) / Number(total)) * slots));
+    for (let i = 0; i < n && tones.length < slots; i++) tones.push(p.tone);
+  }
+  return (
+    <div className="bars" role="img" aria-label={label}>
+      {Array.from({ length: slots }, (_, i) => (
+        <span key={i} className={tones[i] ? `bar ${tones[i]}` : "bar"} />
+      ))}
+    </div>
+  );
+}
+
+// Each extension on the share mint, with its page in the Solana developer docs.
+const EXTENSION_DOCS = "https://solana.com/developers/docs/tokens/extensions";
+const EXTENSIONS = [
+  { label: "Transfer hook", slug: "transfer-hook" },
+  { label: "Permanent delegate", slug: "permanent-delegate" },
+  { label: "Frozen by default", slug: "default-state" },
+  { label: "Pausable", slug: "pausable" },
+  { label: "Permissioned burn", slug: "permissioned-burn" },
+];
+
+/** The foot of the supply ticket: the mint's five extensions, linked to their docs. */
+export function ExtensionLinks() {
+  return (
+    <div className="ticket-foot">
+      {EXTENSIONS.map((x) => (
+        <a key={x.slug} href={`${EXTENSION_DOCS}/${x.slug}`} target="_blank" rel="noopener noreferrer">
+          {x.label}
+        </a>
+      ))}
+      <a className="end" href={EXTENSION_DOCS} target="_blank" rel="noopener noreferrer">
+        Token-2022 extensions
+      </a>
+    </div>
+  );
+}
+
+/** "Step 02": the screen a rule is tested on, numbered like the screen headings. */
+export function StepTag({ screen }: { screen: string }) {
+  const n = SCREEN_ORDER.indexOf(screen) + 1;
+  return (
+    <a className="steptag" href={`#${screen}`}>
+      Step {String(n).padStart(2, "0")}
+    </a>
+  );
+}
