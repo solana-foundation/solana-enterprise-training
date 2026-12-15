@@ -8,20 +8,26 @@
 //   4. ABL gate              - create an Allow-mode list and bind it to the mint
 //
 // Holders are not onboarded here: that is what the console demonstrates.
+//
+// With `--reset` it first deletes the fund already on the localnet (every
+// account mmf_admin owns: Config, roles, proposals), so a new one can be
+// created without restarting Surfpool. The console's "Reset fund" button runs
+// this. The chain clock is not moved back: Surfpool cannot travel to the past.
 
 import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Connection, Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
-import { sendIxs, type TxRecord } from "../src/lib/chain";
-import { PERSONA_KEYS, PERSONA_LABEL, PersonaKey, TOKEN_ACL_ID } from "../src/lib/constants";
+import { resetAccount, sendIxs, type TxRecord } from "../src/lib/chain";
+import { MMF_ADMIN_ID, PERSONA_KEYS, PERSONA_LABEL, PersonaKey, TOKEN_ACL_ID } from "../src/lib/constants";
 import type { LocalnetFile } from "../src/lib/env";
 import * as ix from "../src/lib/instructions";
 import { pdas } from "../src/lib/names";
 import { makePrograms } from "../src/lib/programs";
 
 const rpcUrl = process.env.RPC_URL ?? "http://127.0.0.1:8899";
+const reset = process.argv.includes("--reset");
 const here = dirname(fileURLToPath(import.meta.url));
 const outPath = resolve(here, "../public/localnet.json");
 
@@ -49,8 +55,15 @@ async function main() {
   }
   const acl = await conn.getAccountInfo(TOKEN_ACL_ID);
   if (!acl?.executable) fail("Token ACL is not loaded on this cluster. Start the localnet with `yarn localnet`.");
+  if (reset) {
+    // The old mint, token accounts and lists stay behind, unreachable: the new
+    // fund gets a new mint and new persona keys.
+    const old = await conn.getProgramAccounts(MMF_ADMIN_ID, { dataSlice: { offset: 0, length: 0 } });
+    for (const { pubkey } of old) await resetAccount(rpcUrl, pubkey.toBase58());
+    console.log(`Reset: deleted ${old.length} account${old.length === 1 ? "" : "s"} of the previous fund`);
+  }
   if (await conn.getAccountInfo(pdas.config())) {
-    fail("This localnet already has a fund (the Config PDA exists, and there is only one per deployment).\nRestart `yarn localnet` for a fresh one.");
+    fail("This localnet already has a fund (the Config PDA exists, and there is only one per deployment).\nRun `yarn bootstrap --reset` to replace it, or restart `yarn localnet`.");
   }
 
   const p = makePrograms(conn);

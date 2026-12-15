@@ -30,7 +30,12 @@ fixtures (`programs/anchor-mmf/tests/fixtures`) into a Surfpool account
 snapshot, so every program sits at its real address.
 
 There is one fund per deployment (the Config PDA has a fixed seed). For a
-fresh fund, stop the localnet, start it again and rerun `yarn bootstrap`.
+fresh fund, click **Reset fund** in the top bar, or run `yarn bootstrap
+--reset`. Either one deletes the fund's `mmf_admin` accounts with a Surfpool
+cheatcode and bootstraps a new fund with a new mint and new persona keys. The
+chain clock keeps any fast-forward, because Surfpool cannot travel back; to
+reset the clock too, restart the localnet and rerun `yarn bootstrap`. The
+button needs `yarn dev`: it calls an endpoint of the Vite dev server.
 
 ## What bootstrap does
 
@@ -79,8 +84,9 @@ past a timelock is to wait.
    Open the thaw in the inspector: `mmf_admin` is not in it.
 4. Transfers: A sends 60 to B, then 50 more: `RateLimitExceeded`.
 5. Timelock: propose a 120 MMF force transfer from A to the Treasury. With
-   Admin active, **Try as Admin** on Approve fails because Admin has no
-   RESPONDER role. Approve as Responder.
+   Admin active, **Try as Admin** on Approve fails with `AccountNotInitialized`:
+   Admin has no RESPONDER role, so the Role PDA the instruction expects does
+   not exist. Approve as Responder.
 6. **Execute now** fails with `TimelockNotReady`. Fast-forward, then **Execute
    to ... instead** fails with `TimelockActionMismatch`. **Execute** succeeds,
    above the rate cap.
@@ -89,6 +95,9 @@ past a timelock is to wait.
    allowlisted), remove from the allow list, freeze again, self-thaw (refused).
 9. Burn 50 from the Treasury with `permissioned_burn`, then try a plain
    `BurnChecked` (refused).
+10. Dashboard: the "Every rule, tested by breaking it." card now has all seven
+    rules ticked, as long as you haven't reloaded the page. Click **Reset fund**
+    to start again with a fresh fund.
 
 ## Smoke test
 

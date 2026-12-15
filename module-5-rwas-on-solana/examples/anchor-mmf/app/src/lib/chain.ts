@@ -107,18 +107,25 @@ export async function getChainTime(conn: Connection): Promise<number> {
  * supports it; a normal validator (or mainnet) cannot skip a timelock.
  */
 export async function timeTravel(rpcUrl: string, unixSeconds: number): Promise<void> {
+  await cheat(rpcUrl, "surfnet_timeTravel", [{ absoluteTimestamp: unixSeconds * 1000 }]);
+}
+
+/**
+ * Surfpool cheatcode: deletes an account from the localnet. The fund reset
+ * uses it to clear the old fund, since nothing on chain can close a Config.
+ */
+export async function resetAccount(rpcUrl: string, address: string): Promise<void> {
+  await cheat(rpcUrl, "surfnet_resetAccount", [address]);
+}
+
+async function cheat(rpcUrl: string, method: string, params: unknown[]): Promise<void> {
   const res = await fetch(rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "surfnet_timeTravel",
-      params: [{ absoluteTimestamp: unixSeconds * 1000 }],
-    }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
   const body = await res.json();
-  if (body.error) throw new Error(body.error.data ?? body.error.message ?? "surfnet_timeTravel failed");
+  if (body.error) throw new Error(body.error.data ?? body.error.message ?? `${method} failed`);
 }
 
 export function cheatRecord(title: string, note: string, ok = true): TxRecord {

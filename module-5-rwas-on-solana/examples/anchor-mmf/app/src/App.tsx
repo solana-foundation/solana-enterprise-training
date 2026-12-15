@@ -31,12 +31,42 @@ function useHashRoute(): string {
   return route;
 }
 
-function Setup({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * Replaces the fund on the localnet with a fresh one (new mint, new persona
+ * keys) through the dev server, then reloads the console onto it.
+ */
+function useResetFund() {
+  const [state, setState] = useState<{ running: boolean; error: string | null }>({ running: false, error: null });
+  const reset = async () => {
+    setState({ running: true, error: null });
+    try {
+      const res = await fetch("/__reset", { method: "POST", headers: { "x-mmf-console": "reset" } });
+      const body = (await res.json()) as { ok: boolean; log: string };
+      if (!body.ok) throw new Error(body.log.split("\n").filter(Boolean).pop() ?? "Reset failed");
+      location.hash = "dashboard";
+      location.reload();
+    } catch (e) {
+      setState({ running: false, error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  return { ...state, reset };
+}
+
+function Setup({ title, children, create }: { title: string; children: ReactNode; create?: boolean }) {
+  const { running, error, reset } = useResetFund();
   return (
     <div className="setup">
       <SolanaLogo className="setup-logo" />
       <h2>{title}</h2>
       {children}
+      {create && (
+        <div className="row">
+          <button className="btn solid" disabled={running} onClick={reset}>
+            {running ? "Creating the fund…" : "Create a fund"}
+          </button>
+          {error && <span className="small reset-error">{error}</span>}
+        </div>
+      )}
       <pre>{`cd module-5-rwas-on-solana/examples/anchor-mmf
 anchor build
 
@@ -51,6 +81,10 @@ yarn dev`}</pre>
 function TopBar() {
   const { active, setActive, fund, busy, env } = useStore();
   const now = useChainNow();
+  const { running, error, reset } = useResetFund();
+  const confirmReset = () => {
+    if (confirm("Reset the fund? This deletes the current fund and creates a new one, with new holders and zero supply.")) reset();
+  };
   return (
     <header className="topbar">
       <a className="brand" href="#dashboard" aria-label="MMF Console home">
@@ -66,6 +100,12 @@ function TopBar() {
       </span>
       {fund?.mint?.paused && <span className="chip paused">fund paused</span>}
       {busy && <span className="chip">sending: {busy}</span>}
+      {running && <span className="chip">resetting the fund…</span>}
+      {error && (
+        <span className="chip paused" title={error}>
+          reset failed
+        </span>
+      )}
       <span className="spacer" />
       <div className="personas" role="group" aria-label="Sign as">
         {PERSONA_KEYS.map((k) => (
@@ -75,6 +115,14 @@ function TopBar() {
           </button>
         ))}
       </div>
+      <button
+        className="btn danger reset-btn"
+        disabled={running || !!busy}
+        onClick={confirmReset}
+        title="Delete this fund and create a fresh one on the localnet"
+      >
+        Reset fund
+      </button>
     </header>
   );
 }
@@ -94,10 +142,10 @@ function Shell() {
   }
   if (fund && !fund.initialized) {
     return (
-      <Setup title="This localnet has no fund">
+      <Setup title="This localnet has no fund" create>
         <p>
           <code>public/localnet.json</code> points at a fund that isn't on the running localnet, usually because the localnet was
-          restarted. Run <code>yarn bootstrap</code> again and reload.
+          restarted. Create a new fund here, or run <code>yarn bootstrap</code> and reload.
         </p>
       </Setup>
     );
@@ -148,9 +196,10 @@ export function App() {
 
   if (missing) {
     return (
-      <Setup title="No fund yet">
+      <Setup title="No fund yet" create>
         <p>
-          The console reads <code>public/localnet.json</code>, which <code>yarn bootstrap</code> writes. Run these, then reload:
+          The console reads <code>public/localnet.json</code>, which <code>yarn bootstrap</code> writes. With the localnet
+          running, create a fund here, or run these and reload:
         </p>
       </Setup>
     );

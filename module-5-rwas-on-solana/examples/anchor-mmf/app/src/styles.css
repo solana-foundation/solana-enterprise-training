@@ -91,6 +91,9 @@ a { color: inherit; }
 .persona-btn:hover { color: var(--ink); border-color: var(--line-2); }
 .persona-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: var(--accent-soft); }
 
+.btn.reset-btn { padding: 6px 13px; font-size: 0.82rem; font-weight: 400; }
+.reset-error { color: var(--bad); }
+
 .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
 .dot.sm { width: 6px; height: 6px; }
 .p-admin { background: #ca9ff5; }
