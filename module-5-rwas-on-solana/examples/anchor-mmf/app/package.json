@@ -28,7 +28,7 @@
     "@vitejs/plugin-react": "6.1.2",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "vite": "8.3.5"
+    "vite": "8.3.7"
   },
   "resolutions": {
     "jayson": "5.1.0",
